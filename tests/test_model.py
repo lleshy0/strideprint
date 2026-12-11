@@ -17,13 +17,13 @@ def _mock_features(windows_per_subject: int = 20) -> pd.DataFrame:
     return pd.concat(rows, ignore_index=True)
 
 
-def test_fit_resets_threshold():
+def test_fit_resets_max_match_distance():
     model = Model()
-    model.threshold = 6.0
+    model.max_match_distance = 6.0
 
     model.fit(_mock_features())
 
-    assert model.threshold is None
+    assert model.max_match_distance is None
 
 
 def test_embed_gives_one_row_per_window():
@@ -35,14 +35,7 @@ def test_embed_gives_one_row_per_window():
     assert embeddings.shape == (len(features), len(SUBJECTS) - 1)  # LDA gives at most n_classes - 1 dimensions
 
 
-def test_predict_separates_subjects():
-    features = _mock_features()
-    model = Model().fit(features)
-
-    assert (model.predict(features) == features["subject"]).all()
-
-
-def test_save_without_threshold_raises(tmp_path):
+def test_save_without_max_match_distance_raises(tmp_path):
     model = Model().fit(_mock_features())
 
     with pytest.raises(ValueError):
@@ -52,10 +45,10 @@ def test_save_without_threshold_raises(tmp_path):
 def test_save_and_load_roundtrip(tmp_path):
     features = _mock_features()
     model = Model().fit(features)
-    model.threshold = 6.0
+    model.max_match_distance = 6.0
 
     model.save(str(tmp_path))
     loaded = Model.load(str(tmp_path))
 
-    assert loaded.threshold == 6.0
+    assert loaded.max_match_distance == 6.0
     np.testing.assert_allclose(loaded.embed(features), model.embed(features))

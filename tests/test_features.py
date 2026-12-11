@@ -5,7 +5,7 @@ import pytest
 from strideprint.config import DataConfig
 from strideprint.features import (
     FEATURE_NAMES,
-    FEATURIZED_SCHEMA,
+    FEATURES_SCHEMA,
     _correlation,
     _extract_sensor_features,
     _extract_window_features,
@@ -84,6 +84,6 @@ def test_get_features(spark):
 
     result = get_features(data)
 
-    assert result.schema == FEATURIZED_SCHEMA
+    assert result.schema == FEATURES_SCHEMA
     counts = {row.subject: row["count"] for row in result.groupBy("subject").count().collect()}
     assert counts == {1600: 5, 1601: 5}
