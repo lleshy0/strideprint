@@ -1,20 +1,23 @@
-import pandas as pd
-import numpy as np
-from strideprint.model import Model
 import os
+
+import numpy as np
+import pandas as pd
+
 from strideprint.config import DataConfig
-from strideprint.preprocessing import resample_recording
 from strideprint.features import extract_recording_features
+from strideprint.model import Model
+from strideprint.preprocessing import resample_recording
 
 EXPECTED_COLUMNS = {"subject", "activity", "timestamp", "x", "y", "z", "sensor"}
 
 
 class Gallery:
-    """A gallery of biometric gait records. Used to identify to who a new recording belongs to. 
-    
-    Stores each person's raw recording (accelerometer and gyroscope data) and keeps their centroid (mean embedding) in memory. 
+    """A gallery of biometric gait records. Used to identify to who a new recording belongs to.
+
+    Stores each person's raw recording (accelerometer and gyroscope data) and keeps their centroid (mean embedding) in memory.
     Centroids are recomputed on load, to match the model it was loaded with.
     """
+
     def __init__(self, model: Model):
         self._model = model
         self._recordings: dict[int, pd.DataFrame] = {}

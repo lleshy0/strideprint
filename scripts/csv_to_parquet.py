@@ -1,6 +1,6 @@
 from pyspark.sql import SparkSession
-from pyspark.sql.types import StructType, StructField, IntegerType, StringType, FloatType, LongType
 from pyspark.sql import functions as F
+from pyspark.sql.types import FloatType, IntegerType, LongType, StringType, StructField, StructType
 
 from strideprint.config import PathsConfig
 

@@ -1,13 +1,14 @@
+from unittest import mock
+
 import numpy as np
 import pandas as pd
-from unittest import mock
 
 from strideprint.config import DataConfig, PathsConfig
 from strideprint.preprocessing import (
     PREPROCESSED_SCHEMA,
     STEP_NS,
-    get_data_filtered,
     _get_data_resampled,
+    get_data_filtered,
     get_preprocessed,
     resample_recording,
 )

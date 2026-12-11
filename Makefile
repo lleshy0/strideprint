@@ -6,9 +6,10 @@ test:
 .PHONY: format
 format:
 	@echo "Formatting with Ruff"
+	ruff check --select I --fix --line-length 120
 	ruff format . --line-length 120
 
 .PHONY: format-check
 format-check:
 	@echo "Checking Formatting with Ruff"
-	ruff check . --line-length 120
+	ruff format --check . --line-length 120

@@ -1,12 +1,14 @@
+import json
+import os
+
+import joblib
 import numpy as np
+import pandas as pd
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+
 from strideprint.features import FEATURE_NAMES
-import pandas as pd
-import os
-import joblib
-import json
 
 PIPELINE_FILE = "pipeline.joblib"
 METADATA_FILE = "model.json"
