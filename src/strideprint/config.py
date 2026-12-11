@@ -18,6 +18,7 @@ class DataConfig:
     sample_rate_hz: int = 20
     window_length_seconds: int = 10
     window_overlap_fraction: float = 0.5
+    random_seed: int = 0
 
 
 @dataclass(frozen=True)
