@@ -4,9 +4,9 @@ from unittest import mock
 
 from strideprint.config import DataConfig, PathsConfig
 from strideprint.preprocessing import (
-    SCHEMA,
+    PREPROCESSED_SCHEMA,
     STEP_NS,
-    _get_data_filtered,
+    get_data_filtered,
     _get_data_resampled,
     get_preprocessed,
     resample_recording,
@@ -17,29 +17,36 @@ MS = 1_000_000  # nanoseconds per millisecond
 
 def _mock_reading(sensor: str, times_ms: list[int], subject: int = 1600, activity: str = "A") -> pd.DataFrame:
     """Raw readings made such that values are linear in time."""
-    return pd.DataFrame({
-        "subject": subject,
-        "activity": activity,
-        "timestamp": [t * MS for t in times_ms],
-        "x": [float(t) for t in times_ms],
-        "y": [2.0 * t for t in times_ms],
-        "z": 1.0,
-        "sensor": sensor,
-    })
+    return pd.DataFrame(
+        {
+            "subject": subject,
+            "activity": activity,
+            "timestamp": [t * MS for t in times_ms],
+            "x": [float(t) for t in times_ms],
+            "y": [2.0 * t for t in times_ms],
+            "z": 1.0,
+            "sensor": sensor,
+        }
+    )
 
 
 def _mock_recording(subject: int = 1600, activity: str = "A") -> pd.DataFrame:
-    return pd.concat([
-        _mock_reading("accel", [0, 100, 200, 300], subject, activity),
-        _mock_reading("gyro", [50, 150, 250], subject, activity),
-    ], ignore_index=True)
+    return pd.concat(
+        [
+            _mock_reading("accel", [0, 100, 200, 300], subject, activity),
+            _mock_reading("gyro", [50, 150, 250], subject, activity),
+        ],
+        ignore_index=True,
+    )
 
 
 def test_get_data_filtered(spark):
     kept = DataConfig.activities[0]
-    data = spark.createDataFrame(pd.concat([_mock_reading("accel", [0], activity=kept), _mock_reading("accel", [0], activity="Z")]))
+    data = spark.createDataFrame(
+        pd.concat([_mock_reading("accel", [0], activity=kept), _mock_reading("accel", [0], activity="Z")])
+    )
 
-    result = _get_data_filtered(data)
+    result = get_data_filtered(data)
 
     assert {row.activity for row in result.collect()} == {kept}
 
@@ -71,7 +78,7 @@ def test_resample_recording_does_not_depend_on_input_order():
 def test_resample_recording_returns_expected_schema():
     result = resample_recording(_mock_recording(subject=1612, activity="A"))
 
-    assert list(result.columns) == SCHEMA.fieldNames()
+    assert list(result.columns) == PREPROCESSED_SCHEMA.fieldNames()
     assert (result["subject"] == 1612).all()
     assert (result["activity"] == "A").all()
 
@@ -81,7 +88,7 @@ def test_resample_recording_does_not_mix_subjects(spark):
 
     result = _get_data_resampled(data)
 
-    assert result.schema == SCHEMA
+    assert result.schema == PREPROCESSED_SCHEMA
     counts = {row.subject: row["count"] for row in result.groupBy("subject").count().collect()}
     assert counts == {1600: 4, 1601: 4}
 
@@ -94,6 +101,6 @@ def test_get_preprocessed(spark, tmp_path):
     with mock.patch.object(PathsConfig, "raw_data_path", mock_raw_path):
         result = get_preprocessed()
 
-    assert result.schema == SCHEMA
+    assert result.schema == PREPROCESSED_SCHEMA
     assert {row.activity for row in result.select("activity").distinct().collect()} == {kept}
     assert result.count() == 4
