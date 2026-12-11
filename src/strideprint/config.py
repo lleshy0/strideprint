@@ -7,13 +7,18 @@ class PathsConfig:
     raw_data_path: str = "data/raw"
     preprocessed_data_path: str = "data/intermediate/preprocessed/"
     features_data_path: str = "data/intermediate/features/"
+    models_path: str = "models/"
+    gallery_path: str = "data/gallery/"
+
 
 @dataclass(frozen=True)
 class DataConfig:
     activities: tuple[str, ...] = ("A",)
     sensors: tuple[str, ...] = ("accel", "gyro")
     sample_rate_hz: int = 20
-
+    window_length_seconds: int = 10
+    window_overlap_fraction: float = 0.5
+    
 @dataclass(frozen=True)
 class _RunConfig:
     """This class should not be used directly without instantiation. Always use the run_config in this module"""
