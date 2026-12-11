@@ -42,7 +42,7 @@ def model() -> Model:
         for seed in range(3)
     )
     model = Model().fit(features)
-    model.threshold = float("inf")
+    model.max_match_distance = float("inf")
     return model
 
 
@@ -61,14 +61,14 @@ def test_identify_finds_enrolled_subject(gallery):
     assert gallery.identify(probe) == 1601
 
 
-def test_identify_returns_none_above_threshold(gallery, model):
+def test_identify_returns_none_above_max_match_distance(gallery, model):
     probe = _mock_raw_recording(1601, seed=200)
-    model.threshold = 0.0
+    model.max_match_distance = 0.0
 
     try:
         assert gallery.identify(probe) is None
     finally:
-        model.threshold = float("inf")
+        model.max_match_distance = float("inf")
 
 
 def test_distances_on_empty_gallery_raises(model):
