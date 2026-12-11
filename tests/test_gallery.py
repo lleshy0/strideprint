@@ -107,6 +107,7 @@ def test_save_and_load_roundtrip(gallery, model, tmp_path):
 
     assert loaded.distances(probe) == pytest.approx(gallery.distances(probe))
 
+
 def test_load_missing_directory_gives_empty_gallery(model, tmp_path):
     assert Gallery.load(str(tmp_path / "does_not_exist"), model).is_empty()
 

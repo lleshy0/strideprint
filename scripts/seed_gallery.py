@@ -1,7 +1,7 @@
 from pyspark.sql import SparkSession
 
-from strideprint.config import PathsConfig, run_config
 import strideprint.gallery
+from strideprint.config import PathsConfig, run_config
 from strideprint.preprocessing import get_data_filtered
 
 if __name__ == "__main__":

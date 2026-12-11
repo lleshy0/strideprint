@@ -24,7 +24,7 @@ class Gallery:
         self._centroids: dict[int, np.ndarray] = {}
 
     def __contains__(self, subject: int) -> bool:
-            return subject in self._centroids
+        return subject in self._centroids
 
     def is_empty(self):
         """Return True if the gallery has not been populated yet, False otherwise."""
@@ -81,13 +81,14 @@ class Gallery:
 
 
 def _write_recording(recording: pd.DataFrame, path: str) -> None:
-        """Write a recording with a fixed schema."""
-        recording.astype(
-            {"subject": "int64", "timestamp": "int64", "x": "float64", "y": "float64", "z": "float64"}
-        ).to_parquet(path, index=False)
+    """Write a recording with a fixed schema."""
+    recording.astype(
+        {"subject": "int64", "timestamp": "int64", "x": "float64", "y": "float64", "z": "float64"}
+    ).to_parquet(path, index=False)
+
 
 def seed(recordings: pd.DataFrame, directory: str) -> list[int]:
-    """Save each subject's recording into a gallery directory. 
+    """Save each subject's recording into a gallery directory.
     Skips subjects which are already written. Returns the subjects that were written."""
     os.makedirs(directory, exist_ok=True)
     written = []
