@@ -4,7 +4,7 @@ import pytest
 
 from strideprint.config import DataConfig
 from strideprint.features import extract_recording_features
-from strideprint.gallery import Gallery
+from strideprint.gallery import Gallery, seed
 from strideprint.model import Model
 from strideprint.preprocessing import STEP_NS, resample_recording
 
@@ -101,11 +101,31 @@ def test_too_short_recording_raises(gallery):
 def test_save_and_load_roundtrip(gallery, model, tmp_path):
     probe = _mock_raw_recording(1602, seed=200)
 
-    gallery.save(str(tmp_path))
+    for subject in SCALES:
+        gallery.save(str(tmp_path), subject)
     loaded = Gallery.load(str(tmp_path), model)
 
     assert loaded.distances(probe) == pytest.approx(gallery.distances(probe))
 
-
 def test_load_missing_directory_gives_empty_gallery(model, tmp_path):
     assert Gallery.load(str(tmp_path / "does_not_exist"), model).is_empty()
+
+
+def test_seed_writes_each_subject_and_skips_existing(tmp_path):
+    recordings = pd.concat([_mock_raw_recording(1600, seed=0), _mock_raw_recording(1601, seed=0)])
+    (tmp_path / "1600.parquet").write_text("already enrolled")
+
+    written = seed(recordings, str(tmp_path))
+
+    assert written == [1601]
+    assert (tmp_path / "1600.parquet").read_text() == "already enrolled"
+    saved = pd.read_parquet(tmp_path / "1601.parquet")
+    assert set(saved["subject"]) == {1601} and saved["x"].dtype == "float64"
+
+
+def test_seeded_gallery_loads(model, tmp_path):
+    seed(pd.concat(_mock_raw_recording(subject, seed=100) for subject in SCALES), str(tmp_path))
+
+    loaded = Gallery.load(str(tmp_path), model)
+
+    assert loaded.identify(_mock_raw_recording(1601, seed=200)) == 1601

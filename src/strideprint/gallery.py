@@ -23,6 +23,9 @@ class Gallery:
         self._recordings: dict[int, pd.DataFrame] = {}
         self._centroids: dict[int, np.ndarray] = {}
 
+    def __contains__(self, subject: int) -> bool:
+            return subject in self._centroids
+
     def is_empty(self):
         """Return True if the gallery has not been populated yet, False otherwise."""
         return True if (self._recordings == {}) & (self._centroids == {}) else False
@@ -61,11 +64,10 @@ class Gallery:
         nearest = min(distances, key=distances.get)
         return nearest if distances[nearest] <= self._model.max_match_distance else None
 
-    def save(self, directory: str):
-        """Save each subject's raw recording."""
+    def save(self, directory: str, subject: int):
+        """Save one subject's raw recording."""
         os.makedirs(directory, exist_ok=True)
-        for subject, recording in self._recordings.items():
-            recording.to_parquet(os.path.join(directory, f"{subject}.parquet"))
+        _write_recording(self._recordings[subject], os.path.join(directory, f"{subject}.parquet"))
 
     @classmethod
     def load(cls, directory: str, model: Model):
@@ -76,3 +78,22 @@ class Gallery:
         for subject, recording in pd.read_parquet(directory).groupby("subject"):
             gallery.enroll(int(subject), recording)
         return gallery
+
+
+def _write_recording(recording: pd.DataFrame, path: str) -> None:
+        """Write a recording with a fixed schema."""
+        recording.astype(
+            {"subject": "int64", "timestamp": "int64", "x": "float64", "y": "float64", "z": "float64"}
+        ).to_parquet(path, index=False)
+
+def seed(recordings: pd.DataFrame, directory: str) -> list[int]:
+    """Save each subject's recording into a gallery directory. 
+    Skips subjects which are already written. Returns the subjects that were written."""
+    os.makedirs(directory, exist_ok=True)
+    written = []
+    for subject, recording in recordings.groupby("subject"):
+        path = os.path.join(directory, f"{subject}.parquet")
+        if not os.path.exists(path):
+            _write_recording(recording, path)
+            written.append(int(subject))
+    return written
