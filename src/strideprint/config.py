@@ -22,10 +22,11 @@ class DataConfig:
 
 @dataclass(frozen=True)
 class ModelConfig:
-    # the threshold refers to the distance between the probe/query, and the closest centroid, to consider the probe an unknown subject
+    # the max match distance refers to the distance from the probe to the closest existing centroid, to consider the probe an unknown subject
     # here, chosen by hand based on the histogram of distances to true/false positive centroids computed on validation subjects
-    # an alternative would be to automate the process of choosing the threshold in evaluate.py based on e.g. some desired true/false positive ratio
-    distance_threshold: float = 6.0
+    # a better alternative would be to automate the process of choosing the threshold in evaluate.py based on e.g. some desired true/false positive ratio
+    # however, I decided this is out of scope for now
+    max_match_distance: float = 6.0
 
 
 @dataclass(frozen=True)
