@@ -59,7 +59,7 @@ class Gallery:
         """Give the closest match from the gallery, or None if no good match exists."""
         distances = self.distances(recording)
         nearest = min(distances, key=distances.get)
-        return nearest if distances[nearest] <= self._model.threshold else None
+        return nearest if distances[nearest] <= self._model.max_match_distance else None
 
     def save(self, directory: str):
         """Save each subject's raw recording."""
