@@ -1,0 +1,75 @@
+import pandas as pd
+import numpy as np
+from strideprint.model import Model
+import os
+from strideprint.config import DataConfig
+from strideprint.preprocessing import resample_recording
+from strideprint.features import extract_recording_features
+
+EXPECTED_COLUMNS = {"subject", "activity", "timestamp", "x", "y", "z", "sensor"}
+
+
+class Gallery:
+    """A gallery of biometric gait records. Used to identify to who a new recording belongs to. 
+    
+    Stores each person's raw recording (accelerometer and gyroscope data) and keeps their centroid (mean embedding) in memory. 
+    Centroids are recomputed on load, to match the model it was loaded with.
+    """
+    def __init__(self, model: Model):
+        self._model = model
+        self._recordings: dict[int, pd.DataFrame] = {}
+        self._centroids: dict[int, np.ndarray] = {}
+
+    def is_empty(self):
+        """Return True if the gallery has not been populated yet, False otherwise."""
+        return True if (self._recordings == {}) & (self._centroids == {}) else False
+
+    def enroll(self, subject: int, recording: pd.DataFrame):
+        """Store the raw recording and compute the centroid."""
+        self._centroids[subject] = self._embed_recording(recording).mean(axis=0)
+        recording = recording.assign(subject=subject)
+        self._recordings[subject] = recording
+
+    def _embed_recording(self, recording: pd.DataFrame) -> np.ndarray:
+        """Take in a raw recording, resample it and extract features.
+        Does standard checks for data quality."""
+        missing = EXPECTED_COLUMNS - set(recording.columns)
+        if missing:
+            raise ValueError(f"Missing columns: {sorted(missing)}")
+        if set(recording["sensor"]) != set(DataConfig.sensors):
+            raise ValueError(f"Extra or missing sensors. Expected: {DataConfig.sensors}")
+
+        windows = extract_recording_features(resample_recording(recording))
+        if windows.empty:
+            raise ValueError(f"Empty recording.")
+
+        return self._model.embed(windows)
+
+    def distances(self, recording: pd.DataFrame) -> dict[int, float]:
+        """Compute distance from the recording's mean embedding to every enrolled centroid."""
+        if not self._centroids:
+            raise ValueError("Gallery is empty.")
+        mean = self._embed_recording(recording).mean(axis=0)
+        return {subject: float(np.linalg.norm(mean - centroid)) for subject, centroid in self._centroids.items()}
+
+    def identify(self, recording: pd.DataFrame) -> int | None:
+        """Give the closest match from the gallery, or None if no good match exists."""
+        distances = self.distances(recording)
+        nearest = min(distances, key=distances.get)
+        return nearest if distances[nearest] <= self._model.threshold else None
+
+    def save(self, directory: str):
+        """Save each subject's raw recording."""
+        os.makedirs(directory, exist_ok=True)
+        for subject, recording in self._recordings.items():
+            recording.to_parquet(os.path.join(directory, f"{subject}.parquet"))
+
+    @classmethod
+    def load(cls, directory: str, model: Model):
+        """Load each saved subject. Recomputes centroids."""
+        gallery = cls(model)
+        if not os.path.isdir(directory):
+            return gallery
+        for subject, recording in pd.read_parquet(directory).groupby("subject"):
+            gallery.enroll(int(subject), recording)
+        return gallery

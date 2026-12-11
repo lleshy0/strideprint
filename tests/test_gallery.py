@@ -1,0 +1,111 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from strideprint.config import DataConfig
+from strideprint.features import extract_recording_features
+from strideprint.gallery import Gallery
+from strideprint.model import Model
+from strideprint.preprocessing import STEP_NS, resample_recording
+
+SCALES = {1600: 1.0, 1601: 2.0, 1602: 3.0}
+
+
+def _mock_raw_recording(subject: int, seed: int, seconds: int = 30) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    n = seconds * DataConfig.sample_rate_hz
+    scale = SCALES[subject]
+    return pd.concat(
+        [
+            pd.DataFrame(
+                {
+                    "subject": subject,
+                    "activity": "A",
+                    "timestamp": np.arange(n) * STEP_NS,
+                    "x": scale * rng.normal(size=n),
+                    "y": scale * rng.normal(size=n),
+                    "z": scale * rng.normal(size=n),
+                    "sensor": sensor,
+                }
+            )
+            for sensor in DataConfig.sensors
+        ],
+        ignore_index=True,
+    )
+
+
+@pytest.fixture(scope="module")
+def model() -> Model:
+    features = pd.concat(
+        extract_recording_features(resample_recording(_mock_raw_recording(subject, seed)))
+        for subject in SCALES
+        for seed in range(3)
+    )
+    model = Model().fit(features)
+    model.threshold = float("inf")
+    return model
+
+
+@pytest.fixture
+def gallery(model) -> Gallery:
+    """Gallery with every subject enrolled."""
+    gallery = Gallery(model)
+    for subject in SCALES:
+        gallery.enroll(subject, _mock_raw_recording(subject, seed=100))
+    return gallery
+
+
+def test_identify_finds_enrolled_subject(gallery):
+    probe = _mock_raw_recording(1601, seed=200)
+
+    assert gallery.identify(probe) == 1601
+
+
+def test_identify_returns_none_above_threshold(gallery, model):
+    probe = _mock_raw_recording(1601, seed=200)
+    model.threshold = 0.0
+
+    try:
+        assert gallery.identify(probe) is None
+    finally:
+        model.threshold = float("inf")
+
+
+def test_distances_on_empty_gallery_raises(model):
+    with pytest.raises(ValueError, match="empty"):
+        Gallery(model).distances(_mock_raw_recording(1600, seed=200))
+
+
+def test_missing_column_raises(gallery):
+    probe = _mock_raw_recording(1600, seed=200).drop(columns="z")
+
+    with pytest.raises(ValueError, match="Missing columns"):
+        gallery.identify(probe)
+
+
+def test_missing_sensor_raises(gallery):
+    probe = _mock_raw_recording(1600, seed=200)
+    probe = probe[probe["sensor"] == "accel"]
+
+    with pytest.raises(ValueError, match="sensors"):
+        gallery.identify(probe)
+
+
+def test_too_short_recording_raises(gallery):
+    probe = _mock_raw_recording(1600, seed=200, seconds=5)
+
+    with pytest.raises(ValueError, match="Empty recording"):
+        gallery.identify(probe)
+
+
+def test_save_and_load_roundtrip(gallery, model, tmp_path):
+    probe = _mock_raw_recording(1602, seed=200)
+
+    gallery.save(str(tmp_path))
+    loaded = Gallery.load(str(tmp_path), model)
+
+    assert loaded.distances(probe) == pytest.approx(gallery.distances(probe))
+
+
+def test_load_missing_directory_gives_empty_gallery(model, tmp_path):
+    assert Gallery.load(str(tmp_path / "does_not_exist"), model).is_empty()
