@@ -41,7 +41,7 @@ def accuracy(probes: list[tuple[int, pd.DataFrame]], gallery: Gallery):
 
 
 def evaluate(model: Model, train_recordings: pd.DataFrame, test_recordings: pd.DataFrame) -> float:
-    """Evaluate a model. Populates a fresh gallery with train subjects, enrolls each test subject, 
+    """Evaluate a model. Populates a fresh gallery with train subjects, enrolls each test subject,
     and evaluates id-accuracy for unseen test recordings."""
     gallery = Gallery(model)
 

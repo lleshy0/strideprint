@@ -91,7 +91,7 @@ def test_evaluate_identifies_separable_subjects():
         for seed in range(3)
     )
     model = Model().fit(features)
-    model.threshold = float("inf")
+    model.max_match_distance = float("inf")
     train_recordings = _mock_raw_recording(1600, seed=100)
     test_recordings = pd.concat([_mock_raw_recording(s, seed=100, seconds=70) for s in (1601, 1602)])
 
