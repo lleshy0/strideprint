@@ -1,8 +1,11 @@
+from dataclasses import asdict
+
 import click
+import mlflow
 import pyspark.sql.functions as F
 from pyspark.sql import SparkSession
 
-from strideprint.config import ModelConfig, PathsConfig, run_config
+from strideprint.config import DataConfig, ModelConfig, PathsConfig, run_config
 from strideprint.evaluate import evaluate, train_test_split_on_subjects
 from strideprint.features import get_features
 from strideprint.model import Model
@@ -32,22 +35,28 @@ def main(preprocess: bool, extract_features: bool, train: bool):  # pragma: no c
         subjects = sorted(row["subject"] for row in features.select("subject").distinct().collect())
         train_subjects, test_subjects = train_test_split_on_subjects(subjects, 0.8)
 
-        # train
-        train_features = features.filter(F.col("subject").isin(train_subjects)).toPandas()
-        model = Model()
-        model.fit(train_features)
-        model.threshold = ModelConfig.distance_threshold
+        # train and log to mlflow
+        mlflow.set_experiment(ModelConfig.experiment_name)
+        with mlflow.start_run():
+            mlflow.log_params(asdict(DataConfig()))
+            mlflow.log_param("max_match_distance", ModelConfig.max_match_distance)
 
-        # evaluate
-        raw = get_data_filtered(spark.read.parquet(PathsConfig.raw_data_path)).toPandas()
-        train_recordings, test_recordings = (
-            raw[raw["subject"].isin(train_subjects)],
-            raw[raw["subject"].isin(test_subjects)],
-        )
-        accuracy = evaluate(model, train_recordings, test_recordings)
-        print(f"Test accuracy: {accuracy}")
+            train_features = features.filter(F.col("subject").isin(train_subjects)).toPandas()
+            model = Model().fit(train_features)
+            model.max_match_distance = ModelConfig.max_match_distance
 
-        model.save(PathsConfig.models_path)
+            raw = get_data_filtered(spark.read.parquet(PathsConfig.raw_data_path)).toPandas()
+            accuracy = evaluate(
+                model, raw[raw["subject"].isin(train_subjects)], raw[raw["subject"].isin(test_subjects)]
+            )
+            mlflow.log_metric("test_accuracy", accuracy)
+
+            version = model.log(ModelConfig.registered_name)
+            if accuracy < ModelConfig.minimum_accuracy:
+                raise click.ClickException(
+                    f"Test accuracy {accuracy} is below {ModelConfig.minimum_accuracy}, version {version} not promoted."
+                )
+            mlflow.MlflowClient().set_registered_model_alias(ModelConfig.registered_name, ModelConfig.alias, version)
 
 
 if __name__ == "__main__":  # pragma: no cover

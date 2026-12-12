@@ -1,7 +1,5 @@
-import json
-import os
-
-import joblib
+import mlflow
+import mlflow.sklearn
 import numpy as np
 import pandas as pd
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
@@ -9,9 +7,6 @@ from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from strideprint.features import FEATURE_NAMES
-
-PIPELINE_FILE = "pipeline.joblib"
-METADATA_FILE = "model.json"
 
 
 class Model:
@@ -34,20 +29,22 @@ class Model:
         """Embeddings of window features, one row per window."""
         return self._pipeline.transform(features[FEATURE_NAMES])
 
-    def save(self, directory: str) -> None:
+    def log(self, registered_name: str) -> int:
+        """Upload the model to MLflow and register it."""
         if self.max_match_distance is None:
-            raise ValueError("The model's max match distance has not been set.")
-
-        os.makedirs(directory, exist_ok=True)
-        joblib.dump(self._pipeline, os.path.join(directory, PIPELINE_FILE))
-        with open(os.path.join(directory, METADATA_FILE), "w") as file:
-            json.dump({"max_match_distance": self.max_match_distance}, file)
+            raise ValueError("Model's max match distance not set.")
+        info = mlflow.sklearn.log_model(
+            self._pipeline,
+            name="model",
+            registered_model_name=registered_name,
+            metadata={"max_match_distance": self.max_match_distance},
+        )
+        return info.registered_model_version
 
     @classmethod
-    def load(cls, directory: str) -> "Model":
-        with open(os.path.join(directory, METADATA_FILE)) as file:
-            stored = json.load(file)
+    def load(cls, uri: str) -> "Model":
+        """uri like 'models:/strideprint@production'"""
         model = cls()
-        model._pipeline = joblib.load(os.path.join(directory, PIPELINE_FILE))
-        model.max_match_distance = stored["max_match_distance"]
+        model._pipeline = mlflow.sklearn.load_model(uri)
+        model.max_match_distance = mlflow.models.get_model_info(uri).metadata["max_match_distance"]
         return model

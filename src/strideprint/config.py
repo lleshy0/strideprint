@@ -28,6 +28,10 @@ class ModelConfig:
     # a better alternative would be to automate the process of choosing the threshold in evaluate.py based on e.g. some desired true/false positive ratio
     # however, I decided this is out of scope for now
     max_match_distance: float = 4.0
+    experiment_name: str = "strideprint"
+    registered_name: str = "strideprint"
+    alias: str = "champion"
+    minimum_accuracy: float = 0.9
 
 
 @dataclass(frozen=True)

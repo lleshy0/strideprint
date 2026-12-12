@@ -7,6 +7,9 @@ import pandas as pd
 
 def read_phyphox(source: str | PathLike | BinaryIO, sensor: str) -> pd.DataFrame:
     data = pd.read_csv(source)
+    if data.shape[1] != 4:
+        raise ValueError(f"Expected a phyphox CSV with 4 columns (time, x, y, z), got {data.shape[1]}.")
+    data = data.apply(pd.to_numeric)  # this also raises if any value is not a number
     return pd.DataFrame(
         {
             "subject": 0,
