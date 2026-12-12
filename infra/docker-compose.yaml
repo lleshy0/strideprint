@@ -1,0 +1,40 @@
+services:
+  app:
+    image: strideprint:latest
+    command: uvicorn strideprint.api:app --host 0.0.0.0 --port 8000
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:8080
+    volumes:
+      - ${GALLERY_DIR:-../data/gallery}:/strideprint/data/gallery
+    depends_on:
+      training:
+        condition: service_completed_successfully
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: apt-get update -y && apt-get install -y curl && curl --fail http://localhost:8000/health || exit 1
+      retries: 5
+      interval: 5s
+  training:
+    image: strideprint:latest
+    command: python -m strideprint.training --preprocess --extract_features --train
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:8080
+    volumes:
+      - ../data:/strideprint/data
+    depends_on:
+      mlflow:
+        condition: service_healthy 
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.1
+    command: mlflow server --host 0.0.0.0 --port 8080 --backend-store-uri sqlite:////mlflow/mlflow.db --artifacts-destination /mlflow/artifacts --allowed-hosts "*"
+    volumes:
+      - mlflow:/mlflow  # named volume so models survive docker compose down
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 5s
+      retries: 5  
+volumes:
+  mlflow: 

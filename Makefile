@@ -1,7 +1,14 @@
 .PHONY: test
 test:
 	@echo "Running tests with coverage"
-	coverage run -m pytest -v -p no:warnings . && coverage report --rcfile=.coveragerc
+	coverage run -m pytest -v -p no:warnings tests/unit && coverage report --rcfile=.coveragerc
+
+.PHONY: integration-test
+integration-test:
+	@echo "Running integration tests against a fresh stack"
+	rm -rf $(CURDIR)/.integration-gallery && mkdir $(CURDIR)/.integration-gallery
+	GALLERY_DIR=$(CURDIR)/.integration-gallery docker compose -f infra/docker-compose.yaml up -d
+	pytest -v tests/integration; status=$$?; docker compose -f infra/docker-compose.yaml down; exit $$status
 
 .PHONY: format
 format:
@@ -13,3 +20,13 @@ format:
 format-check:
 	@echo "Checking Formatting with Ruff"
 	ruff format --check . --line-length 120
+
+.PHONY: build
+build:
+	@echo "Building the Docker Image"
+	docker build . -t strideprint -f infra/build/Dockerfile
+
+.PHONY: seed
+seed:
+	@echo "Seeding the gallery with the WISDM subjects"
+	docker run --rm -v $(CURDIR)/data:/strideprint/data strideprint python scripts/seed_gallery.py

@@ -1,0 +1,7 @@
+[run]
+source = src
+
+[report]
+show_missing = true
+omit = **/__init__.py
+fail_under = 80

@@ -1,3 +1,7 @@
+import os
+from unittest import mock
+
+import mlflow
 import numpy as np
 import pandas as pd
 import pytest
@@ -6,6 +10,14 @@ from strideprint.features import FEATURE_NAMES
 from strideprint.model import Model
 
 SUBJECTS = [1600, 1601, 1602]
+
+
+@pytest.fixture(autouse=True)
+def tracking(tmp_path):
+    """A mock mlflow store."""
+    with mock.patch.dict(os.environ, {"MLFLOW_TRACKING_URI": f"sqlite:///{tmp_path / 'mlflow.db'}"}):
+        mlflow.set_experiment(experiment_id=mlflow.create_experiment("test", artifact_location=tmp_path.as_uri()))
+        yield
 
 
 def _mock_features(windows_per_subject: int = 20) -> pd.DataFrame:
@@ -35,20 +47,19 @@ def test_embed_gives_one_row_per_window():
     assert embeddings.shape == (len(features), len(SUBJECTS) - 1)  # LDA gives at most n_classes - 1 dimensions
 
 
-def test_save_without_max_match_distance_raises(tmp_path):
-    model = Model().fit(_mock_features())
-
+def test_log_without_max_match_distance_raises():
     with pytest.raises(ValueError):
-        model.save(str(tmp_path))
+        Model().fit(_mock_features()).log("test-model")
 
 
-def test_save_and_load_roundtrip(tmp_path):
+def test_log_and_load_roundtrip():
     features = _mock_features()
     model = Model().fit(features)
     model.max_match_distance = 6.0
 
-    model.save(str(tmp_path))
-    loaded = Model.load(str(tmp_path))
+    version = model.log("test-model")
+    mlflow.MlflowClient().set_registered_model_alias("test-model", "champion", version)
+    loaded = Model.load("models:/test-model@champion")
 
     assert loaded.max_match_distance == 6.0
     np.testing.assert_allclose(loaded.embed(features), model.embed(features))

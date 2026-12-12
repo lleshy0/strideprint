@@ -130,3 +130,7 @@ def test_seeded_gallery_loads(model, tmp_path):
     loaded = Gallery.load(str(tmp_path), model)
 
     assert loaded.identify(_mock_raw_recording(1601, seed=200)) == 1601
+
+
+def test_load_empty_directory_gives_empty_gallery(tmp_path, model):
+    assert Gallery.load(str(tmp_path), model).is_empty()

@@ -73,7 +73,7 @@ class Gallery:
     def load(cls, directory: str, model: Model):
         """Load each saved subject. Recomputes centroids."""
         gallery = cls(model)
-        if not os.path.isdir(directory):
+        if not os.path.isdir(directory) or not os.listdir(directory):
             return gallery
         for subject, recording in pd.read_parquet(directory).groupby("subject"):
             gallery.enroll(int(subject), recording)

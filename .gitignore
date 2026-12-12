@@ -5,3 +5,7 @@ __pycache__/
 .coverage
 .DS_Store
 notebook.ipynb
+.integration-gallery/
+mlruns/
+mlflow.db
+tests/integration/data/
