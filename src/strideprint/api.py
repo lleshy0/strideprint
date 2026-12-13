@@ -50,7 +50,7 @@ def enroll(subject: int, accelerometer: UploadFile, gyroscope: UploadFile) -> di
 @app.post("/identify")
 def identify(accelerometer: UploadFile, gyroscope: UploadFile) -> dict:
     try:
-        subject = gallery.identify(_to_recording(accelerometer, gyroscope))
+        subject, distance = gallery.identify(_to_recording(accelerometer, gyroscope))
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
     return {"subject": subject}

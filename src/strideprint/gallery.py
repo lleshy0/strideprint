@@ -26,7 +26,10 @@ class Gallery:
     def __contains__(self, subject: int) -> bool:
         return subject in self._centroids
 
-    def is_empty(self):
+    def __len__(self) -> int:
+        return len(self._centroids)
+
+    def is_empty(self) -> bool:
         """Return True if the gallery has not been populated yet, False otherwise."""
         return True if (self._recordings == {}) & (self._centroids == {}) else False
 
@@ -58,11 +61,11 @@ class Gallery:
         mean = self._embed_recording(recording).mean(axis=0)
         return {subject: float(np.linalg.norm(mean - centroid)) for subject, centroid in self._centroids.items()}
 
-    def identify(self, recording: pd.DataFrame) -> int | None:
-        """Give the closest match from the gallery, or None if no good match exists."""
+    def identify(self, recording: pd.DataFrame) -> tuple[int | None, float]:
+        """Give closest match and its distance. Subject is None if distance is above the max_match_distance threshold."""
         distances = self.distances(recording)
         nearest = min(distances, key=distances.get)
-        return nearest if distances[nearest] <= self._model.max_match_distance else None
+        return (nearest if distances[nearest] <= self._model.max_match_distance else None), distances[nearest]
 
     def save(self, directory: str, subject: int):
         """Save one subject's raw recording."""

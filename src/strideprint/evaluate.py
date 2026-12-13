@@ -34,7 +34,7 @@ def accuracy(probes: list[tuple[int, pd.DataFrame]], gallery: Gallery):
     """Compute the accuracy of a gallery identifying a set of probes."""
     success = 0
     for subject, chunk in probes:
-        pred = gallery.identify(chunk)
+        pred, _ = gallery.identify(chunk)
         if subject == pred:
             success += 1
     return float(success / len(probes))

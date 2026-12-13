@@ -33,7 +33,7 @@ def test_health(client):
 
 
 def test_identify_returns_gallery_match(client, gallery):
-    gallery.identify.return_value = 1601
+    gallery.identify.return_value = (1601, 2.0)
 
     response = client.post("/identify", files=FILES)
 
@@ -43,7 +43,7 @@ def test_identify_returns_gallery_match(client, gallery):
 
 
 def test_identify_unknown_returns_null(client, gallery):
-    gallery.identify.return_value = None
+    gallery.identify.return_value = (None, 9.0)
 
     assert client.post("/identify", files=FILES).json() == {"subject": None}
 

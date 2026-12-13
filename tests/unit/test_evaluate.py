@@ -34,13 +34,13 @@ def _mock_raw_recording(subject: int, seed: int, seconds: int = 30) -> pd.DataFr
 
 
 class _BrokenClock:
-    """Works like a Gallery but identify() always just returns the same subject."""
+    """Works like a Gallery but identify() always just returns the same subject (with distance 0)."""
 
     def __init__(self, subject: int):
         self.subject = subject
 
-    def identify(self, recording: pd.DataFrame) -> int:
-        return self.subject
+    def identify(self, recording: pd.DataFrame) -> tuple[int, float]:
+        return self.subject, 0.0
 
 
 def test_train_test_split_on_subjects():

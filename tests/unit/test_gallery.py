@@ -58,7 +58,10 @@ def gallery(model) -> Gallery:
 def test_identify_finds_enrolled_subject(gallery):
     probe = _mock_raw_recording(1601, seed=200)
 
-    assert gallery.identify(probe) == 1601
+    subject, distance = gallery.identify(probe)
+
+    assert subject == 1601
+    assert distance == pytest.approx(min(gallery.distances(probe).values()))
 
 
 def test_identify_returns_none_above_max_match_distance(gallery, model):
@@ -66,7 +69,7 @@ def test_identify_returns_none_above_max_match_distance(gallery, model):
     model.max_match_distance = 0.0
 
     try:
-        assert gallery.identify(probe) is None
+        assert gallery.identify(probe)[0] is None
     finally:
         model.max_match_distance = float("inf")
 
@@ -129,7 +132,7 @@ def test_seeded_gallery_loads(model, tmp_path):
 
     loaded = Gallery.load(str(tmp_path), model)
 
-    assert loaded.identify(_mock_raw_recording(1601, seed=200)) == 1601
+    assert loaded.identify(_mock_raw_recording(1601, seed=200))[0] == 1601
 
 
 def test_load_empty_directory_gives_empty_gallery(tmp_path, model):
