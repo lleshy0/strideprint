@@ -34,7 +34,7 @@ def _mock_raw_recording(subject: int, seed: int, seconds: int = 30) -> pd.DataFr
 
 
 class _BrokenClock:
-    """Works like a Gallery but identify() always just returns the same subject (with distance 0)."""
+    """Works like a Gallery but identify() always just returns the same subject."""
 
     def __init__(self, subject: int):
         self.subject = subject

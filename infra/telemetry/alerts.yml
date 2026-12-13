@@ -1,0 +1,56 @@
+groups:
+  - name: system
+    rules:
+      - alert: AppDown
+        expr: up{job="strideprint"} == 0
+        for: 1m
+        labels:
+          severity: critical
+      - alert: ServerErrors
+        expr: sum(rate(http_requests_total{job="strideprint", status="5xx"}[5m])) > 0
+        for: 5m
+        labels:
+          severity: error
+      - alert: SlowIdentify
+        expr: histogram_quantile(0.95, sum by (le) (rate(strideprint_identify_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+  - name: model
+    rules:
+      - alert: UnknownRateHigh
+        expr: sum(rate(strideprint_identify_results_total{result="unknown"}[30m])) / sum(rate(strideprint_identify_results_total[30m])) > 0.5
+        for: 15m
+        labels:
+          severity: warning
+      - alert: RejectedUploadsHigh
+        expr: sum(rate(strideprint_rejected_recordings_total[30m])) / sum(rate(http_requests_total{job="strideprint", handler=~"/identify|/enroll/.*"}[30m])) > 0.2
+        for: 15m
+        labels:
+          severity: warning
+  - name: data
+    rules:
+      - alert: FeatureMeanShift
+        expr: |
+          abs(histogram_quantile(0.5, sum by (feature, le) (rate(strideprint_feature_zscore_bucket[1h])))) > 1
+          and on (feature) sum by (feature) (increase(strideprint_feature_zscore_count[1h])) > 200
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Feature {{ $labels.feature }}: mean shifted"
+      - alert: FeatureSpreadIncrease
+        # 0.2 in the expression below is a somewhat arbitrary threshold, since I don't have much live data to calibrate. 
+        # I also set a threshold of 200 windows, so a few OOD windows won't trigger an alert.
+        expr: |
+          (
+            sum by (feature) (increase(strideprint_feature_zscore_bucket{le="-2.0"}[1h]))
+            + sum by (feature) (increase(strideprint_feature_zscore_count[1h]))
+            - sum by (feature) (increase(strideprint_feature_zscore_bucket{le="2.0"}[1h]))
+          ) / sum by (feature) (increase(strideprint_feature_zscore_count[1h])) > 0.2
+          and on (feature) sum by (feature) (increase(strideprint_feature_zscore_count[1h])) > 200
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Feature {{ $labels.feature }}: spread increased"

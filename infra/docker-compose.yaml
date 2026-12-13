@@ -15,6 +15,7 @@ services:
       test: python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
       retries: 5
       interval: 5s
+
   training:
     image: strideprint:latest
     command: python -m strideprint.training --preprocess --extract_features --train
@@ -25,17 +26,19 @@ services:
     depends_on:
       mlflow:
         condition: service_healthy 
+
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.18.1
     command: mlflow server --host 0.0.0.0 --port 8080 --backend-store-uri sqlite:////mlflow/mlflow.db --artifacts-destination /mlflow/artifacts --allowed-hosts "*"
     volumes:
-      - mlflow:/mlflow  # named volume so models survive docker compose down
+      - mlflow:/mlflow  # models survive docker compose down
     ports:
       - "8080:8080"
     healthcheck:
       test: python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"
       interval: 5s
       retries: 5
+
   airflow:
     image: apache/airflow:3.1.0-python3.10
     command: airflow standalone
@@ -53,5 +56,18 @@ services:
       test: python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/v2/monitor/health')"
       retries: 3
       interval: 5s
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - "./telemetry/prometheus.yml:/etc/prometheus/prometheus.yml"
+      - "./telemetry/alerts.yml:/etc/prometheus/alerts.yml"
+    ports:
+      - "9090:9090"
+    healthcheck:
+      test: wget http://localhost:9090/metrics -S -O - || exit 1
+      retries: 3
+      interval: 5s
+
 volumes:
-  mlflow: 
+  mlflow:

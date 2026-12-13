@@ -1,3 +1,14 @@
+.PHONY: format-check
+format-check:
+	@echo "Checking formatting with Ruff"
+	ruff format --check . --line-length 120
+
+.PHONY: format
+format:
+	@echo "Formatting with Ruff"
+	ruff check --select I --fix --line-length 120
+	ruff format . --line-length 120
+
 .PHONY: test
 test:
 	@echo "Running tests with coverage"
@@ -9,17 +20,6 @@ integration-test: build
 	rm -rf $(CURDIR)/.integration-gallery && mkdir $(CURDIR)/.integration-gallery
 	GALLERY_DIR=$(CURDIR)/.integration-gallery docker compose -f infra/docker-compose.yaml up -d
 	pytest -v tests/integration; status=$$?; docker compose -f infra/docker-compose.yaml down; exit $$status
-
-.PHONY: format
-format:
-	@echo "Formatting with Ruff"
-	ruff check --select I --fix --line-length 120
-	ruff format . --line-length 120
-
-.PHONY: format-check
-format-check:
-	@echo "Checking Formatting with Ruff"
-	ruff format --check . --line-length 120
 
 .PHONY: build
 build:
@@ -35,3 +35,17 @@ seed:
 train:
 	@echo "Triggering the training DAG"
 	docker compose -f infra/docker-compose.yaml exec airflow airflow dags trigger strideprint_training
+
+.PHONY: up
+up: build
+	@echo "Starting all services"
+	docker compose -f infra/docker-compose.yaml up -d
+	@echo "API docs:   http://localhost:8000/docs"
+	@echo "MLflow:     http://localhost:8080"
+	@echo "Airflow:    http://localhost:4242"
+	@echo "Prometheus: http://localhost:9090"
+
+.PHONY: down
+down:
+	@echo "Stopping all services"
+	docker compose -f infra/docker-compose.yaml down

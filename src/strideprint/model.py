@@ -11,7 +11,7 @@ from strideprint.features import FEATURE_NAMES
 
 class Model:
     """Embedding model using LDA to learn a projection that makes it easier to identify subjects.
-    Holds max_match_distance, a threshold used to decide if a subjects in unknown."""
+    Holds max_match_distance, a threshold used to decide if a subject is unknown."""
 
     def __init__(self):
         self._pipeline: Pipeline = make_pipeline(
@@ -28,6 +28,10 @@ class Model:
     def embed(self, features: pd.DataFrame) -> np.ndarray:
         """Embeddings of window features, one row per window."""
         return self._pipeline.transform(features[FEATURE_NAMES])
+
+    def standardize(self, features: pd.DataFrame) -> np.ndarray:
+        """Z-scores of window features relative to the training data via the sklearn StandardScaler."""
+        return self._pipeline[0].transform(features[FEATURE_NAMES])
 
     def log(self, registered_name: str) -> int:
         """Upload the model to MLflow and register it."""

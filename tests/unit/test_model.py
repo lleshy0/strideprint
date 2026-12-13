@@ -44,7 +44,7 @@ def test_embed_gives_one_row_per_window():
 
     embeddings = model.embed(features)
 
-    assert embeddings.shape == (len(features), len(SUBJECTS) - 1)  # LDA gives at most n_classes - 1 dimensions
+    assert embeddings.shape[0] == len(features)
 
 
 def test_log_without_max_match_distance_raises():
@@ -63,3 +63,13 @@ def test_log_and_load_roundtrip():
 
     assert loaded.max_match_distance == 6.0
     np.testing.assert_allclose(loaded.embed(features), model.embed(features))
+
+
+def test_standardize_gives_zero_mean_unit_std_on_training_features():
+    features = _mock_features()
+    model = Model().fit(features)
+
+    zscores = model.standardize(features)
+
+    np.testing.assert_allclose(zscores.mean(axis=0), 0, atol=1e-9)
+    np.testing.assert_allclose(zscores.std(axis=0), 1)

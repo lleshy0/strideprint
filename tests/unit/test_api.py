@@ -16,7 +16,7 @@ FILES = {
 
 @pytest.fixture
 def gallery():
-    """Mock gallery for the endpoint tests. Autospec makes calls with wrong arguments fail, like the real Gallery."""
+    """Mock gallery for the endpoint tests."""
     gallery = mock.create_autospec(Gallery, instance=True)
     gallery.__contains__.return_value = False
     with mock.patch.object(api, "gallery", gallery):
