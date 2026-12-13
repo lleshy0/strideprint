@@ -4,7 +4,7 @@ test:
 	coverage run -m pytest -v -p no:warnings tests/unit && coverage report --rcfile=.coveragerc
 
 .PHONY: integration-test
-integration-test:
+integration-test: build
 	@echo "Running integration tests against a fresh stack"
 	rm -rf $(CURDIR)/.integration-gallery && mkdir $(CURDIR)/.integration-gallery
 	GALLERY_DIR=$(CURDIR)/.integration-gallery docker compose -f infra/docker-compose.yaml up -d
@@ -30,3 +30,8 @@ build:
 seed:
 	@echo "Seeding the gallery with the WISDM subjects"
 	docker run --rm -v $(CURDIR)/data:/strideprint/data strideprint python scripts/seed_gallery.py
+
+.PHONY: train
+train:
+	@echo "Triggering the training DAG"
+	docker compose -f infra/docker-compose.yaml exec airflow airflow dags trigger strideprint_training
