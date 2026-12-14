@@ -9,7 +9,12 @@ default_args = {
     "retries": 1,
     "retry_delay": timedelta(minutes=1),
     "image": "strideprint:latest",
-    "environment": {"MLFLOW_TRACKING_URI": "http://mlflow:8080"},
+    "environment": {
+        "MLFLOW_TRACKING_URI": "http://mlflow:8080",
+        "MODEL_ALIAS": os.environ["MODEL_ALIAS"],
+        "MINIMUM_ACCURACY": os.environ["MINIMUM_ACCURACY"],
+        "DATA_FRACTION": os.environ["DATA_FRACTION"],
+    },
     "mounts": [Mount(source=os.environ["HOST_DATA_DIR"], target="/strideprint/data", type="bind")],
     "docker_url": "unix://var/run/docker.sock",
     "network_mode": "infra_default",

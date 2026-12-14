@@ -1,3 +1,4 @@
+import os
 from dataclasses import dataclass
 
 
@@ -7,7 +8,6 @@ class PathsConfig:
     raw_data_path: str = "data/raw"
     preprocessed_data_path: str = "data/intermediate/preprocessed/"
     features_data_path: str = "data/intermediate/features/"
-    models_path: str = "models/"
     gallery_path: str = "data/gallery/"
 
 
@@ -30,8 +30,8 @@ class ModelConfig:
     max_match_distance: float = 4.0
     experiment_name: str = "strideprint"
     registered_name: str = "strideprint"
-    alias: str = "champion"
-    minimum_accuracy: float = 0.9
+    alias: str = os.getenv("MODEL_ALIAS", "champion")
+    minimum_accuracy: float = float(os.getenv("MINIMUM_ACCURACY", "0.9"))
 
 
 @dataclass(frozen=True)
@@ -40,7 +40,7 @@ class _RunConfig:
 
     app_name: str = "strideprint"
     spark_master_url: str = "local[2]"
-    data_fraction_to_use: float = 1.0
+    data_fraction_to_use: float = float(os.getenv("DATA_FRACTION", "1.0"))
 
 
 run_config = _RunConfig()

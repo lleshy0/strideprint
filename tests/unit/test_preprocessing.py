@@ -10,6 +10,7 @@ from strideprint.preprocessing import (
     _get_data_resampled,
     get_data_filtered,
     get_preprocessed,
+    get_subjects_sampled,
     resample_recording,
 )
 
@@ -105,3 +106,19 @@ def test_get_preprocessed(spark, tmp_path):
     assert result.schema == PREPROCESSED_SCHEMA
     assert {row.activity for row in result.select("activity").distinct().collect()} == {kept}
     assert result.count() == 4
+
+
+def test_get_subjects_sampled_keeps_whole_subjects(spark):
+    data = spark.createDataFrame(pd.concat([_mock_recording(subject=subject) for subject in range(1600, 1620)]))
+
+    result = get_subjects_sampled(data, 0.5)
+
+    counts = {row.subject: row["count"] for row in result.groupBy("subject").count().collect()}
+    assert 0 < len(counts) < 20
+    assert set(counts.values()) == {len(_mock_recording())}
+
+
+def test_get_subjects_sampled_full_fraction_keeps_everything(spark):
+    data = spark.createDataFrame(_mock_recording())
+
+    assert get_subjects_sampled(data, 1.0) is data

@@ -3,6 +3,7 @@ services:
     image: strideprint:latest
     profiles: [test]
     command: uvicorn strideprint.api:app --host 0.0.0.0 --port 8000
+    env_file: ../configs/${STRIDEPRINT_ENV:-dev}.env
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:8080
     volumes:
@@ -20,6 +21,7 @@ services:
   training:
     image: strideprint:latest
     command: python -m strideprint.training --preprocess --extract_features --train
+    env_file: ../configs/${STRIDEPRINT_ENV:-dev}.env
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:8080
     volumes:
@@ -43,6 +45,7 @@ services:
   airflow:
     image: apache/airflow:3.1.0-python3.10
     command: airflow standalone
+    env_file: ../configs/${STRIDEPRINT_ENV:-dev}.env
     ports:
       - "4242:8080"
     environment:

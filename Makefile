@@ -1,3 +1,6 @@
+ENV ?= dev
+export STRIDEPRINT_ENV := $(ENV)
+
 .PHONY: format-check
 format-check:
 	@echo "Checking formatting with Ruff"
@@ -18,7 +21,7 @@ test:
 integration-test: build cluster-down
 	@echo "Running integration tests against a fresh stack"
 	rm -rf $(CURDIR)/.integration-gallery && mkdir $(CURDIR)/.integration-gallery
-	GALLERY_DIR=$(CURDIR)/.integration-gallery docker compose -f infra/docker-compose.yaml --profile test up -d
+	STRIDEPRINT_ENV=test GALLERY_DIR=$(CURDIR)/.integration-gallery docker compose -f infra/docker-compose.yaml --profile test up -d
 	pytest -v tests/integration; status=$$?; docker compose -f infra/docker-compose.yaml --profile test down; exit $$status
 
 .PHONY: build
@@ -66,6 +69,7 @@ cluster-up: build up
 	kind delete cluster
 	kind create cluster --config infra/deployment/kind-config.yaml
 	kind load docker-image strideprint:latest
+	kubectl create configmap strideprint-config --from-env-file=configs/$(ENV).env --dry-run=client -o yaml | kubectl apply -f -
 	kubectl apply -f infra/deployment/storage.yaml
 	kubectl apply -f infra/deployment/deployment.yaml
 	kubectl apply -f infra/deployment/service.yaml
@@ -84,5 +88,6 @@ cluster-down: down
 
 .PHONY: pod-restart
 pod-restart:
+	kubectl create configmap strideprint-config --from-env-file=configs/$(ENV).env --dry-run=client -o yaml | kubectl apply -f -
 	kubectl rollout restart deployment/strideprint
 

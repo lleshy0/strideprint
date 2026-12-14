@@ -53,11 +53,20 @@ def _get_data_resampled(data: DataFrame) -> DataFrame:
     return data.groupBy("subject", "activity").applyInPandas(resample_recording, schema=PREPROCESSED_SCHEMA)
 
 
+def get_subjects_sampled(data: DataFrame, fraction: float) -> DataFrame:
+    """Keep a specified fraction of the subjects."""
+    if fraction >= 1.0:
+        return data
+    subjects = data.select("subject").distinct().sample(fraction=fraction, seed=DataConfig.random_seed)
+    return data.join(subjects, "subject")
+
+
 def get_preprocessed() -> DataFrame:
-    """Full preprocessing pipeline for the WISDM dataset. Filters by activity and sensor, then resamples."""
+    """Full preprocessing pipeline for the WISDM dataset. Samples subjects, filters by activity and sensor, then resamples readings."""
     spark = SparkSession.builder.master(run_config.spark_master_url).getOrCreate()
     raw = spark.read.parquet(PathsConfig.raw_data_path)
-    data = get_data_filtered(raw)
+    data = get_subjects_sampled(raw, run_config.data_fraction_to_use)
+    data = get_data_filtered(data)
     data = _get_data_resampled(data)
 
     return data

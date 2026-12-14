@@ -267,7 +267,7 @@
             "uid": "prometheus"
           },
           "expr": "strideprint_model_info",
-          "legendFormat": "v{{version}}",
+          "legendFormat": "v{{version}} ({{alias}})",
           "instant": true,
           "range": false
         }

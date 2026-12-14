@@ -63,7 +63,7 @@ async def lifespan(app: FastAPI):
     model = Model.load(f"models:/{ModelConfig.registered_name}@{ModelConfig.alias}")
     gallery = Gallery.load(PathsConfig.gallery_path, model)
     version = mlflow.MlflowClient().get_model_version_by_alias(ModelConfig.registered_name, ModelConfig.alias).version
-    MODEL.info({"version": str(version)})
+    MODEL.info({"version": str(version), "alias": ModelConfig.alias})
     GALLERY_SUBJECTS.set(len(gallery))
     yield
 

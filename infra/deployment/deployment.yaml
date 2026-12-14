@@ -17,6 +17,9 @@ spec:
           image: strideprint:latest
           imagePullPolicy: IfNotPresent
           command: ["uvicorn", "strideprint.api:app", "--host", "0.0.0.0", "--port", "8000"]
+          envFrom:
+            - configMapRef:
+                name: strideprint-config
           env:
             - name: MLFLOW_TRACKING_URI
               value: http://host.docker.internal:8080
