@@ -44,8 +44,22 @@ up: build
 	@echo "MLflow:     http://localhost:8080"
 	@echo "Airflow:    http://localhost:4242"
 	@echo "Prometheus: http://localhost:9090"
+	@echo "Grafana:    http://localhost:3000"
 
 .PHONY: down
 down:
 	@echo "Stopping all services"
 	docker compose -f infra/docker-compose.yaml down
+
+PROBES_DIR ?= data/phyphox
+
+
+.PHONY: request-identify
+# for a grafana demo; sends out multiple probes for identification
+request-identify:
+	@for probe in $$(find $(PROBES_DIR) -type d -name "probe_*" | sort); do \
+		printf "%s: " $$probe; \
+		curl -s -F accelerometer=@$$probe/Accelerometer.csv -F gyroscope=@$$probe/Gyroscope.csv http://localhost:8000/identify; \
+		echo; \
+		sleep 1; \
+	done

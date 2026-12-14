@@ -69,5 +69,19 @@ services:
       retries: 3
       interval: 5s
 
+  grafana:
+    image: grafana/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy 
+    ports:
+      - '3000:3000'
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true  # for the sake of the demo: no need to log in to view the dashboard
+    volumes:
+      - "./telemetry/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml"
+      - "./telemetry/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml"
+      - "./telemetry/grafana/strideprint.json:/var/lib/grafana/dashboards/app_dashboard.json"
+
 volumes:
   mlflow:

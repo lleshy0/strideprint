@@ -42,6 +42,14 @@ FEATURE_ZSCORE = Histogram(
     buckets=(-4, -3, -2, -1, -0.5, 0, 0.5, 1, 2, 3, 4),
 )
 
+for result in ("known", "unknown"):
+    IDENTIFY_RESULTS.labels(result=result)
+for endpoint in ("enroll", "identify"):
+    for reason in ("malformed_csv", "unusable_recording"):
+        REJECTED_RECORDINGS.labels(endpoint=endpoint, reason=reason)
+for name in FEATURE_NAMES:
+    FEATURE_ZSCORE.labels(feature=name)
+
 gallery: Gallery | None = None
 model: Model | None = None
 
@@ -60,7 +68,10 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
-Instrumentator(excluded_handlers=["/health", "/metrics"]).instrument(app).expose(app)
+Instrumentator(
+    excluded_handlers=["/health", "/metrics", "/docs.*", "/openapi.json", "/redoc"],
+    should_ignore_untemplated=True,
+).instrument(app).expose(app)
 
 
 @app.get("/health")
