@@ -1,0 +1,11 @@
+route:
+  receiver: admin
+  group_wait: 5s  # small value for demo
+  group_interval: 10s  # small value for demo
+receivers:
+  - name: admin
+    email_configs:
+      - to: admin@strideprint.local
+        from: alertmanager@strideprint.local
+        smarthost: mailpit:1025
+        require_tls: false

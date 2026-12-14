@@ -45,6 +45,7 @@ up: build
 	@echo "Airflow:    http://localhost:4242"
 	@echo "Prometheus: http://localhost:9090"
 	@echo "Grafana:    http://localhost:3000"
+	@echo "Mailpit:    http://localhost:8025"
 
 .PHONY: down
 down:

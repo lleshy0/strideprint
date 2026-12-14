@@ -28,7 +28,7 @@ services:
         condition: service_healthy 
 
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v3.18.1
+    image: ghcr.io/mlflow/mlflow:v3.17.0
     command: mlflow server --host 0.0.0.0 --port 8080 --backend-store-uri sqlite:////mlflow/mlflow.db --artifacts-destination /mlflow/artifacts --allowed-hosts "*"
     volumes:
       - mlflow:/mlflow  # models survive docker compose down
@@ -70,7 +70,7 @@ services:
       interval: 5s
 
   grafana:
-    image: grafana/grafana
+    image: grafana/grafana:13.4.0
     depends_on:
       prometheus:
         condition: service_healthy 
@@ -82,6 +82,21 @@ services:
       - "./telemetry/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml"
       - "./telemetry/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml"
       - "./telemetry/grafana/strideprint.json:/var/lib/grafana/dashboards/app_dashboard.json"
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.0
+    volumes:
+      - "./telemetry/alertmanager.yml:/etc/alertmanager/alertmanager.yml"
+    ports:
+      - "9093:9093"
+    depends_on:
+      - mailpit
+
+  mailpit:
+    # I used mailpit with the alert manager, a simple fake mail server with a web inbox
+    image: axllent/mailpit:v1.35
+    ports:
+      - "8025:8025"
 
 volumes:
   mlflow:

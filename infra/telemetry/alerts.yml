@@ -3,7 +3,7 @@ groups:
     rules:
       - alert: AppDown
         expr: up{job="strideprint"} == 0
-        for: 1m
+        for: 10s  # short, for the demo
         labels:
           severity: critical
       - alert: ServerErrors
