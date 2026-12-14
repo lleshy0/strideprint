@@ -76,18 +76,23 @@ class Gallery:
     def load(cls, directory: str, model: Model):
         """Load each saved subject. Recomputes centroids."""
         gallery = cls(model)
-        if not os.path.isdir(directory) or not os.listdir(directory):
-            return gallery
+        if not os.path.isdir(directory) or not any(name.endswith(".parquet") for name in os.listdir(directory)):
+            return gallery  # in case the gallery is empty (enrollment would crash), also handles a dir with only leftover tmp files
         for subject, recording in pd.read_parquet(directory).groupby("subject"):
             gallery.enroll(int(subject), recording)
         return gallery
 
 
 def _write_recording(recording: pd.DataFrame, path: str) -> None:
-    """Write a recording with a fixed schema."""
+    """Write a recording with a fixed schema. Atomic: writes to temp first in case of a crash."""
+    directory, name = os.path.split(path)
+    temporary = os.path.join(
+        directory, f".{name}.tmp"
+    )  # a dot prefix makes pd.read_parquet skip temp files in case they're not cleaned up properly
     recording.astype(
         {"subject": "int64", "timestamp": "int64", "x": "float64", "y": "float64", "z": "float64"}
-    ).to_parquet(path, index=False)
+    ).to_parquet(temporary, index=False)
+    os.replace(temporary, path)
 
 
 def seed(recordings: pd.DataFrame, directory: str) -> list[int]:

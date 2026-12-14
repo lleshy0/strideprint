@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -136,4 +138,20 @@ def test_seeded_gallery_loads(model, tmp_path):
 
 
 def test_load_empty_directory_gives_empty_gallery(tmp_path, model):
+    assert Gallery.load(str(tmp_path), model).is_empty()
+
+
+def test_save_leaves_no_temporary_file(gallery, tmp_path):
+    gallery.save(str(tmp_path), 1600)
+    assert os.listdir(tmp_path) == ["1600.parquet"]
+
+
+def test_load_ignores_half_written_files(gallery, model, tmp_path):
+    gallery.save(str(tmp_path), 1600)
+    (tmp_path / ".1601.parquet.tmp").write_bytes(b"interrupted write")
+    assert len(Gallery.load(str(tmp_path), model)) == 1
+
+
+def test_load_with_only_half_written_files_gives_empty_gallery(model, tmp_path):
+    (tmp_path / ".1600.parquet.tmp").write_bytes(b"interrupted write")
     assert Gallery.load(str(tmp_path), model).is_empty()
