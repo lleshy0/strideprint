@@ -15,7 +15,7 @@ test:
 	coverage run -m pytest -v -p no:warnings tests/unit && coverage report --rcfile=.coveragerc
 
 .PHONY: integration-test
-integration-test: build
+integration-test: build cluster-down
 	@echo "Running integration tests against a fresh stack"
 	rm -rf $(CURDIR)/.integration-gallery && mkdir $(CURDIR)/.integration-gallery
 	GALLERY_DIR=$(CURDIR)/.integration-gallery docker compose -f infra/docker-compose.yaml --profile test up -d

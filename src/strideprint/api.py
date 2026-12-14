@@ -45,6 +45,7 @@ FEATURE_ZSCORE = Histogram(
 for result in ("known", "unknown"):
     IDENTIFY_RESULTS.labels(result=result)
 for endpoint in ("enroll", "identify"):
+    RECORDING_SECONDS.labels(endpoint=endpoint)
     for reason in ("malformed_csv", "unusable_recording"):
         REJECTED_RECORDINGS.labels(endpoint=endpoint, reason=reason)
 for name in FEATURE_NAMES:

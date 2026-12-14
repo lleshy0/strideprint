@@ -230,7 +230,7 @@
         "overrides": []
       },
       "options": {},
-      "description": "Time to resample, extract features, embed and compare a probe. The line is the SlowIdentify alert threshold."
+      "description": "Time it takes to run identification on a probe. The line is the alert threshold."
     },
     {
       "type": "row",
@@ -288,7 +288,7 @@
         "graphMode": "none",
         "textMode": "name"
       },
-      "description": "Champion model version loaded when the API started."
+      "description": "Model version currently used."
     },
     {
       "type": "stat",
@@ -378,7 +378,19 @@
                 "value": 0.5
               }
             ]
-          }
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "nan",
+                "result": {
+                  "text": "no requests",
+                  "color": "text"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -482,7 +494,7 @@
           "values": false
         }
       },
-      "description": "Probes over the selected time range, grouped by distance to their closest enrolled subject. Probes above 4.0 are reported as unknown."
+      "description": "Probes over time, grouped by distance to their closest enrolled subject."
     },
     {
       "type": "timeseries",
@@ -533,7 +545,7 @@
         "overrides": []
       },
       "options": {},
-      "description": "The line is the match threshold (4.0). A median that rises towards it means probes are drifting away from the gallery."
+      "description": "The line is the max_match_distance (4.0). If the median moves towards it then the probes are drifting away from the gallery."
     },
     {
       "type": "row",
@@ -611,7 +623,7 @@
           "sort": "desc"
         }
       },
-      "description": "Live features standardized with the training mean and std. Around 0 means similar to training. The lines are the FeatureMeanShift alert thresholds."
+      "description": "Live features standardized with the training mean and std. Around 0 means similar to training. The lines are the alert thresholds."
     },
     {
       "type": "timeseries",
@@ -674,7 +686,7 @@
           "sort": "desc"
         }
       },
-      "description": "Share of windows more than 2 training std from the training mean. Expect around 5% without drift. The line is the FeatureSpreadIncrease alert threshold."
+      "description": "Share of windows more than 2 training std from the training mean. The line is the alert threshold."
     },
     {
       "type": "timeseries",
