@@ -41,7 +41,7 @@ docker run --rm -v "$PWD/data:/strideprint/data" strideprint python scripts/csv_
 make seed
 ```
 
-The I seed the gallery with the WISDM subjects, since otherwise identification is trivial.
+Spark requires a local Java install, so we can use the strideprint docker image to run the script. Then it's good to seed the gallery with the WISDM subjects, since otherwise identification is trivial.
 
 **3. Start everything.**
 
