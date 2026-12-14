@@ -18,8 +18,8 @@ test:
 integration-test: build
 	@echo "Running integration tests against a fresh stack"
 	rm -rf $(CURDIR)/.integration-gallery && mkdir $(CURDIR)/.integration-gallery
-	GALLERY_DIR=$(CURDIR)/.integration-gallery docker compose -f infra/docker-compose.yaml up -d
-	pytest -v tests/integration; status=$$?; docker compose -f infra/docker-compose.yaml down; exit $$status
+	GALLERY_DIR=$(CURDIR)/.integration-gallery docker compose -f infra/docker-compose.yaml --profile test up -d
+	pytest -v tests/integration; status=$$?; docker compose -f infra/docker-compose.yaml --profile test down; exit $$status
 
 .PHONY: build
 build:
@@ -37,20 +37,15 @@ train:
 	docker compose -f infra/docker-compose.yaml exec airflow airflow dags trigger strideprint_training
 
 .PHONY: up
+# brings up all services except for the app - for that use cluster-up
 up: build
 	@echo "Starting all services"
 	docker compose -f infra/docker-compose.yaml up -d
-	@echo "API docs:   http://localhost:8000/docs"
-	@echo "MLflow:     http://localhost:8080"
-	@echo "Airflow:    http://localhost:4242"
-	@echo "Prometheus: http://localhost:9090"
-	@echo "Grafana:    http://localhost:3000"
-	@echo "Mailpit:    http://localhost:8025"
 
 .PHONY: down
 down:
 	@echo "Stopping all services"
-	docker compose -f infra/docker-compose.yaml down
+	docker compose -f infra/docker-compose.yaml --profile test down
 
 PROBES_DIR ?= data/phyphox
 
@@ -64,3 +59,30 @@ request-identify:
 		echo; \
 		sleep 1; \
 	done
+
+.PHONY: cluster-up
+cluster-up: build up
+	docker compose -f infra/docker-compose.yaml wait training
+	kind delete cluster
+	kind create cluster --config infra/deployment/kind-config.yaml
+	kind load docker-image strideprint:latest
+	kubectl apply -f infra/deployment/storage.yaml
+	kubectl apply -f infra/deployment/deployment.yaml
+	kubectl apply -f infra/deployment/service.yaml
+
+	@echo "API docs:      http://localhost:8000/docs"
+	@echo "MLflow:        http://localhost:8080"
+	@echo "Airflow:       http://localhost:4242"
+	@echo "Prometheus:    http://localhost:9090"
+	@echo "Grafana:       http://localhost:3000"
+	@echo "AlertManager:  http://localhost:9093"
+	@echo "Mailpit:       http://localhost:8025"
+
+.PHONY: cluster-down
+cluster-down: down
+	kind delete cluster
+
+.PHONY: pod-restart
+pod-restart:
+	kubectl rollout restart deployment/strideprint
+

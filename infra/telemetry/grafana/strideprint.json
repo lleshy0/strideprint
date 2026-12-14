@@ -267,7 +267,9 @@
             "uid": "prometheus"
           },
           "expr": "strideprint_model_info",
-          "legendFormat": "v{{version}}"
+          "legendFormat": "v{{version}}",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -427,7 +429,7 @@
       "options": {}
     },
     {
-      "type": "heatmap",
+      "type": "bargauge",
       "title": "Distance to nearest centroid",
       "id": 11,
       "datasource": {
@@ -447,34 +449,40 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (le) (increase(strideprint_identify_distance_bucket[$__rate_interval]))",
+          "expr": "sum by (le) (increase(strideprint_identify_distance_bucket[$__range]))",
           "legendFormat": "{{le}}",
-          "format": "heatmap"
+          "format": "heatmap",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
         "overrides": []
       },
       "options": {
-        "calculate": false,
-        "yAxis": {
-          "axisPlacement": "left"
-        },
-        "cellGap": 1,
-        "color": {
-          "mode": "scheme",
-          "scheme": "Oranges"
-        },
-        "rowsFrame": {
-          "layout": "auto"
-        },
-        "tooltip": {
-          "mode": "single",
-          "yHistogram": true
+        "orientation": "vertical",
+        "displayMode": "basic",
+        "showUnfilled": false,
+        "namePlacement": "auto",
+        "valueMode": "text",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         }
       },
-      "description": "How far probes are from their closest enrolled subject. Probes above 4.0 are reported as unknown."
+      "description": "Probes over the selected time range, grouped by distance to their closest enrolled subject. Probes above 4.0 are reported as unknown."
     },
     {
       "type": "timeseries",

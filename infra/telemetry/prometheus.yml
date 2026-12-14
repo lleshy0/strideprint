@@ -9,7 +9,7 @@ scrape_configs:
  - job_name: strideprint
    static_configs:
      - targets:
-       - app:8000
+       - host.docker.internal:8000
 rule_files:
   - "/etc/prometheus/alerts.yml"
 alerting:

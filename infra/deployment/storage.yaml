@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: gallery
+spec:
+  storageClassName: ""
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    path: /gallery
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gallery
+spec:
+  storageClassName: ""
+  volumeName: gallery
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
