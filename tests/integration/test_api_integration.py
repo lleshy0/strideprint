@@ -36,7 +36,7 @@ def _wait_until_healthy(timeout: float = 120) -> None:
 def enrolled():
     """Enroll the test subject once for whole module."""
     _wait_until_healthy()
-    response = httpx2.post(f"{API_URL}/enroll/{SUBJECT}", files=_files("enrollment_recording_Bartek"), timeout=60)
+    response = httpx2.post(f"{API_URL}/enroll/{SUBJECT}", files=_files("enrollment_recording_0"), timeout=60)
     assert response.status_code == 200, response.text
 
 
@@ -48,7 +48,7 @@ def test_champion_model_is_registered():
 
 
 def test_identifies_enrolled_subject(enrolled):
-    response = httpx2.post(f"{API_URL}/identify", files=_files("probe_recording_Bartek"), timeout=60)
+    response = httpx2.post(f"{API_URL}/identify", files=_files("probe_recording_0"), timeout=60)
     assert response.json() == {"subject": SUBJECT}
 
 
@@ -58,7 +58,7 @@ def test_unknown_person_is_null(enrolled):
 
 
 def test_duplicate_enrollment_is_rejected(enrolled):
-    response = httpx2.post(f"{API_URL}/enroll/{SUBJECT}", files=_files("enrollment_recording_Bartek"), timeout=60)
+    response = httpx2.post(f"{API_URL}/enroll/{SUBJECT}", files=_files("enrollment_recording_0"), timeout=60)
     assert response.status_code == 400
 
 
@@ -72,5 +72,5 @@ def test_enrollment_survives_restart(enrolled):
     subprocess.run(["docker", "compose", "-f", str(COMPOSE_FILE), "restart", "app"], check=True)
     _wait_until_healthy()
 
-    response = httpx2.post(f"{API_URL}/identify", files=_files("probe_recording_Bartek"), timeout=60)
+    response = httpx2.post(f"{API_URL}/identify", files=_files("probe_recording_0"), timeout=60)
     assert response.json() == {"subject": SUBJECT}
